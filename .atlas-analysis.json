@@ -1,0 +1,121 @@
+{
+  "projectType": "saas",
+  "projectName": "Breastfeeding Center for Greater Washington Dashboard",
+  "projectDescription": "A full-stack data dashboard that centralizes client analytics and operational data from Jane, Acuity, Booqable, and Squarespace for the Breastfeeding Center for Greater Washington.",
+  "theme": "almond",
+  "primaryColor": "#f3bb44",
+  "lightColor": null,
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["introduction", "architecture"]
+          },
+          {
+            "group": "Getting Started",
+            "pages": ["getting-started/setup", "getting-started/local-dev", "getting-started/deployment"]
+          },
+          {
+            "group": "Dashboard Features",
+            "pages": [
+              "features/home-dashboard",
+              "features/jane-dashboard",
+              "features/acuity-dashboard",
+              "features/booqable-dashboard",
+              "features/squarespace-dashboard",
+              "features/client-list",
+              "features/client-journey"
+            ]
+          },
+          {
+            "group": "User Management",
+            "pages": [
+              "user-management/roles-permissions",
+              "user-management/inviting-users",
+              "user-management/profile-settings",
+              "user-management/mfa"
+            ]
+          },
+          {
+            "group": "Data Management",
+            "pages": [
+              "data/jane-data-upload",
+              "data/client-sync",
+              "data/data-model"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Authentication",
+            "pages": [
+              "api/auth/register",
+              "api/auth/overview"
+            ]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/clients",
+              "api/jane",
+              "api/acuity",
+              "api/booqable",
+              "api/squarespace",
+              "api/users"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Unified home dashboard with carousel stats from all integrated services",
+    "Jane dashboard: visit breakdown by type (home, office, telehealth) with pie chart and retention funnel",
+    "Acuity dashboard: class attendance analytics by instructor, trimester, and class category",
+    "Booqable dashboard: equipment rental tracking with inventory and overdue item stats",
+    "Squarespace dashboard: order and commerce analytics",
+    "Client list with unified cross-service profiles and manual sync controls",
+    "Client journey view showing all interactions across Jane, Acuity, Booqable, and Squarespace",
+    "Jane data upload via Excel/CSV file import with validation and error reporting",
+    "Role-based access control with VOLUNTEER, ADMIN, and DIRECTOR roles",
+    "Invite-based user registration with email and expiration validation",
+    "Multi-factor authentication (MFA) enrollment and management",
+    "Real-time Acuity webhook for automatic client sync on appointment changes",
+    "CSV export of all data tables and charts",
+    "Firebase Hosting with CI/CD via GitHub Actions"
+  ],
+  "publicApiSurface": [
+    "POST /auth/register/root",
+    "POST /auth/register/invite/:inviteId",
+    "GET /clients/all",
+    "GET /clients/id/:client_id",
+    "POST /clients/sync/acuity",
+    "POST /clients/sync/squarespace",
+    "POST /clients/sync/booqable",
+    "POST /clients/hooks/acuity/client",
+    "GET /jane/appointments",
+    "POST /jane/upload",
+    "DELETE /jane/appointments/:id",
+    "POST /jane/bulk/appointments/delete",
+    "GET /jane/retention",
+    "GET /acuity/appointments",
+    "GET /acuity/appointments/client",
+    "GET /users/all",
+    "GET /users/id/:auth_id",
+    "DELETE /users/id/:auth_id",
+    "PUT /users/me/namepronouns",
+    "PUT /users/me/email",
+    "PUT /users/me/phone",
+    "PUT /users/id/:id/role",
+    "POST /invites",
+    "GET /booqable/rentals",
+    "GET /squarespace/orders"
+  ]
+}

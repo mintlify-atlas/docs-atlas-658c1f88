@@ -1,0 +1,77 @@
+---
+title: "Client Journey: All Interactions in One View"
+description: "View a complete history of an individual client's interactions with BCGW across Jane appointments, Acuity classes, Booqable rentals, and Squarespace orders."
+---
+
+## Overview
+
+The Client Journey page aggregates every recorded interaction a single client has had with BCGW — across all four integrated services — into one view. It is accessed by clicking a client row on the [Client List](/features/client-list) page.
+
+<Info>
+  Client records are matched across services by **email address**. If a client uses different email addresses in different systems, their records may not be fully unified on this page.
+</Info>
+
+---
+
+## Client Header
+
+At the top of the page, a summary card shows:
+
+- **Name** — The client's full name as stored in Firestore.
+- **Children** — Any baby or dependent records linked to this client in Jane (e.g., a newborn whose appointments are associated with the parent's profile). Shown only when baby records exist.
+- **Associated Clients** — Other client profiles linked to this record (e.g., a second email address the same person used). Shown only when associations exist.
+
+---
+
+## Acuity Classes
+
+A paginated table listing every Acuity class the client attended, with the following columns:
+
+| Column | Description |
+|---|---|
+| **Class** | Name of the class attended |
+| **Instructor** | Name of the lead instructor |
+| **Date** | Date and time of the class session |
+
+---
+
+## Jane Consults
+
+A paginated table listing every Jane appointment associated with this client, with the following columns:
+
+| Column | Description |
+|---|---|
+| **Clinician** | Abbreviated clinician name (first initial + last name) |
+| **Date** | Appointment start date and time |
+| **Service** | Type of service provided during the appointment |
+| **Visit Type** | Home Visit, In Office, or Telehealth |
+| **Insurance** | Insurance information on file for the client |
+
+Jane appointments for linked baby records also appear here, since baby appointments in Jane are associated with the parent client.
+
+---
+
+## Booqable Rentals
+
+A paginated table listing every equipment rental associated with the client's profile in Booqable.
+
+---
+
+## One-Time Purchases
+
+A paginated table listing every Squarespace order associated with the client, with the following columns:
+
+| Column | Description |
+|---|---|
+| **Item** | Product name and quantity (e.g., `Nursing Pillow x2`) |
+| **Cost** | Total cost for that line item |
+| **Date** | Order fulfillment date |
+| **Platform** | `Squarespace (Online)` or `Squarespace (In-person)` |
+
+---
+
+## Notes for Staff
+
+- If a client's Acuity, Booqable, or Squarespace records are missing, try running a **Sync** from the [Client List](/features/client-list) page to pull the latest data from those services.
+- Jane records will only appear after a Jane data file covering that client's appointment period has been uploaded.
+- Each service section loads independently; a slow connection may cause one section to display a loading spinner while others have already populated.

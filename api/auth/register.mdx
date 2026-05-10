@@ -1,0 +1,190 @@
+---
+title: "POST /auth/register — Create User Accounts"
+description: "Create the initial DIRECTOR account via POST /auth/register/root, or register from an invite link via POST /auth/register/invite/:inviteId."
+---
+
+## Overview
+
+There are two registration endpoints. Neither requires a Firebase Auth token — `POST /auth/register/root` is protected by a shared secret, and `POST /auth/register/invite/:inviteId` is gated by a valid invite document in Firestore.
+
+---
+
+## POST /auth/register/root
+
+Creates the initial `DIRECTOR` account. This endpoint can only be called once — if a Firebase Auth user with the configured root email already exists, the request is rejected.
+
+**Base URL:** `https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api`
+
+### Headers
+
+<ParamField header="X-Root-Secret" type="string" required>
+  The root user secret defined in the Firebase Functions config. Requests with a missing or incorrect secret are rejected with `403`.
+</ParamField>
+
+### Body
+
+<ParamField body="email" type="string" required>
+  Must exactly match the root user email in the Firebase Functions config.
+</ParamField>
+
+<ParamField body="firstName" type="string" required>
+  First name of the root director.
+</ParamField>
+
+<ParamField body="lastName" type="string" required>
+  Last name of the root director.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Password for the new Firebase Auth account.
+</ParamField>
+
+<ParamField body="pronouns" type="string">
+  Optional pronouns stored on the user's Firestore document.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Optional phone number in E.164 format (e.g. `+12025551234`), stored in both Firebase Auth and Firestore.
+</ParamField>
+
+### Response
+
+<ResponseField name="auth_id" type="string">
+  Firebase Auth UID assigned to the new user.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Email address of the created user.
+</ResponseField>
+
+<ResponseField name="firstName" type="string">
+  First name of the created user.
+</ResponseField>
+
+<ResponseField name="lastName" type="string">
+  Last name of the created user.
+</ResponseField>
+
+<ResponseField name="pronouns" type="string | null">
+  Pronouns, or `null` if not provided.
+</ResponseField>
+
+<ResponseField name="phone" type="string | null">
+  Phone number, or `null` if not provided.
+</ResponseField>
+
+<ResponseField name="type" type="string">
+  Always `"DIRECTOR"` for the root account.
+</ResponseField>
+
+### Example
+
+```bash
+curl -X POST \
+  https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/auth/register/root \
+  -H "X-Root-Secret: <your-root-secret>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "root@example.org",
+    "firstName": "Admin",
+    "lastName": "User",
+    "password": "securepassword123"
+  }'
+```
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | Missing required fields, or root user already exists |
+| `403` | Secret does not match, or email does not match the configured root email |
+
+---
+
+## POST /auth/register/invite/:inviteId
+
+Registers a new user from a valid invite. The invite must exist in Firestore, must not have been used, and must not be expired. The submitted email must match the email recorded on the invite.
+
+### Path parameters
+
+<ParamField path="inviteId" type="string" required>
+  The UUID of the invite document in Firestore. This is included in the registration link sent via email (e.g. `/register/:inviteId`).
+</ParamField>
+
+### Body
+
+<ParamField body="email" type="string" required>
+  Must exactly match the `email` field on the invite document.
+</ParamField>
+
+<ParamField body="firstName" type="string" required>
+  First name for the new account.
+</ParamField>
+
+<ParamField body="lastName" type="string" required>
+  Last name for the new account.
+</ParamField>
+
+<ParamField body="password" type="string" required>
+  Password for the new Firebase Auth account.
+</ParamField>
+
+<ParamField body="pronouns" type="string">
+  Optional pronouns stored on the user's Firestore document.
+</ParamField>
+
+<ParamField body="phone" type="string">
+  Optional phone number in E.164 format (e.g. `+12025551234`).
+</ParamField>
+
+### Response
+
+<ResponseField name="auth_id" type="string">
+  Firebase Auth UID assigned to the new user.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Email address of the created user.
+</ResponseField>
+
+<ResponseField name="firstName" type="string">
+  First name of the created user.
+</ResponseField>
+
+<ResponseField name="lastName" type="string">
+  Last name of the created user.
+</ResponseField>
+
+<ResponseField name="pronouns" type="string | null">
+  Pronouns, or `null` if not provided.
+</ResponseField>
+
+<ResponseField name="phone" type="string | null">
+  Phone number, or `null` if not provided.
+</ResponseField>
+
+<ResponseField name="type" type="string">
+  The role assigned by the invite (`"VOLUNTEER"`, `"ADMIN"`, or `"DIRECTOR"`).
+</ResponseField>
+
+### Example
+
+```bash
+curl -X POST \
+  https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/auth/register/invite/01930b4e-1234-7abc-8def-000000000000 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "newuser@example.org",
+    "firstName": "Jane",
+    "lastName": "Doe",
+    "password": "securepassword123"
+  }'
+```
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | Missing required fields, or a user with that email already exists |
+| `403` | Invite is expired, already used, or the submitted email does not match the invite |
+| `404` | No invite document found for the given `inviteId` |

@@ -1,0 +1,95 @@
+---
+title: "Booqable API Endpoints — BCGW Dashboard"
+description: "REST endpoints for fetching Booqable equipment rental data via Stripe. Filter all rentals by date range, or look up rentals for a specific customer."
+---
+
+## Overview
+
+The BCGW Dashboard integrates with Booqable through Stripe. Rental records are fetched from Stripe's payment data and returned as Booqable rental objects. Client records can be looked up by email (which resolves a Stripe customer ID first) or directly by Stripe customer ID.
+
+Booqable client data is also synced automatically by the `booqableSync` scheduled function, which runs every 6 hours over a rolling 1-week window.
+
+All endpoints require a valid [Firebase Auth ID token](/api/auth/overview).
+
+**Base URL:** `https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api`
+
+---
+
+## GET /booqable/rentals
+
+Returns all Booqable rental records within a date range.
+
+**Auth required:** Yes
+
+### Query parameters
+
+<ParamField query="startDate" type="string" required>
+  ISO 8601 start of the rental window (inclusive). Example: `2024-01-01T00:00:00Z`.
+</ParamField>
+
+<ParamField query="endDate" type="string" required>
+  ISO 8601 end of the rental window (inclusive). Example: `2024-02-01T00:00:00Z`.
+</ParamField>
+
+### Example
+
+```bash
+curl "https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/booqable/rentals?startDate=2024-01-01T00:00:00Z&endDate=2024-02-01T00:00:00Z" \
+  -H "Authorization: Bearer <id_token>"
+```
+
+### Response
+
+Returns a JSON array of Booqable rental objects retrieved via the Stripe integration.
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | `startDate` or `endDate` is missing, or failed to fetch rentals from Stripe |
+| `403` | Missing or invalid auth token |
+
+---
+
+## GET /booqable/rentals/customer
+
+Returns all Booqable rental records for a specific customer, identified by email address or Stripe customer ID.
+
+**Auth required:** Yes
+
+At least one of `email` or `stripeId` must be provided. If both are provided, `stripeId` takes precedence and the email lookup is skipped.
+
+If an email is given but no matching Stripe customer exists, the endpoint returns an empty array rather than an error.
+
+### Query parameters
+
+<ParamField query="email" type="string">
+  The customer's email address. The server resolves this to a Stripe customer ID before fetching rentals. If no Stripe customer is found for this email, an empty array is returned.
+</ParamField>
+
+<ParamField query="stripeId" type="string">
+  The customer's Stripe customer ID. Takes precedence over `email` when both are provided.
+</ParamField>
+
+### Example
+
+```bash
+# Lookup by email
+curl "https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/booqable/rentals/customer?email=jane.doe%40example.com" \
+  -H "Authorization: Bearer <id_token>"
+
+# Lookup by Stripe customer ID
+curl "https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/booqable/rentals/customer?stripeId=cus_abc123" \
+  -H "Authorization: Bearer <id_token>"
+```
+
+### Response
+
+Returns a JSON array of Booqable rental objects for the specified customer. Returns an empty array `[]` if the customer has no rentals or if no Stripe customer was found for the given email.
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | Neither `email` nor `stripeId` was provided, or the Stripe/Booqable API call failed |
+| `403` | Missing or invalid auth token |

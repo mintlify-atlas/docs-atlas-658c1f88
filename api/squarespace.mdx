@@ -1,0 +1,112 @@
+---
+title: "Squarespace API Endpoints — BCGW Dashboard"
+description: "REST endpoints for retrieving Squarespace commerce order data filtered by date range, with optional per-customer order lookup and customer profile retrieval."
+---
+
+## Overview
+
+These endpoints proxy data from the Squarespace Commerce API. Order data is fetched live from Squarespace on each request. Squarespace client data is also synced automatically into Firestore by the `squarespaceSync` scheduled function, which runs every 6 hours over a rolling 1-week window.
+
+All endpoints require a valid [Firebase Auth ID token](/api/auth/overview).
+
+**Base URL:** `https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api`
+
+---
+
+## GET /squarespace/orders
+
+Returns all Squarespace commerce orders placed within a date range.
+
+**Auth required:** Yes
+
+### Query parameters
+
+<ParamField query="startDate" type="string" required>
+  ISO 8601 start of the order window (inclusive). Example: `2024-01-01T00:00:00Z`.
+</ParamField>
+
+<ParamField query="endDate" type="string" required>
+  ISO 8601 end of the order window (inclusive). Example: `2024-02-01T00:00:00Z`.
+</ParamField>
+
+### Example
+
+```bash
+curl "https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/squarespace/orders?startDate=2024-01-01T00:00:00Z&endDate=2024-02-01T00:00:00Z" \
+  -H "Authorization: Bearer <id_token>"
+```
+
+### Response
+
+Returns a JSON array of Squarespace order objects.
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | `startDate` or `endDate` is missing, or the Squarespace API request failed |
+| `403` | Missing or invalid auth token |
+
+---
+
+## GET /squarespace/orders/customer/:customerId
+
+Returns all Squarespace orders placed by a specific customer, identified by their Squarespace customer ID.
+
+**Auth required:** Yes
+
+### Path parameters
+
+<ParamField path="customerId" type="string" required>
+  The Squarespace customer ID. This corresponds to the `squarespaceCustomerId` field on a `Client` record in Firestore.
+</ParamField>
+
+### Example
+
+```bash
+curl "https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/squarespace/orders/customer/sq-cust-abc123" \
+  -H "Authorization: Bearer <id_token>"
+```
+
+### Response
+
+Returns a JSON array of Squarespace order objects for the specified customer.
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | `customerId` is missing, or the Squarespace API request failed |
+| `403` | Missing or invalid auth token |
+
+---
+
+## GET /squarespace/profile
+
+Returns the Squarespace customer profile for a given email address.
+
+**Auth required:** Yes
+
+### Query parameters
+
+<ParamField query="email" type="string" required>
+  The email address of the customer to look up.
+</ParamField>
+
+### Example
+
+```bash
+curl "https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/squarespace/profile?email=jane.doe%40example.com" \
+  -H "Authorization: Bearer <id_token>"
+```
+
+### Response
+
+Returns the Squarespace customer profile object for the given email.
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | `email` is missing, or the Squarespace API request failed |
+| `403` | Missing or invalid auth token |

@@ -1,0 +1,81 @@
+---
+title: "Deploy BCGW Dashboard to Firebase Hosting"
+description: "Deploy the React frontend and Cloud Functions to Firebase Hosting using the GitHub Actions CI/CD pipeline or manual Firebase CLI commands."
+---
+
+The BCGW Dashboard deploys to Firebase Hosting automatically via GitHub Actions on every merge to `main`. For manual or out-of-band deployments, the Firebase CLI provides targeted deploy commands for hosting, functions, and Firestore rules.
+
+## Production environment
+
+The BCGW Dashboard is hosted on Firebase Hosting at [https://breastfeeding-center-gw.web.app/](https://breastfeeding-center-gw.web.app/). The hosting configuration is defined in `firebase.json`, which also specifies the Firestore rules file (`firestore.rules`), index definitions (`firestore.indexes.json`), and emulator settings.
+
+## CI/CD with GitHub Actions
+
+Two workflows automate deployments. They live in `.github/workflows/`:
+
+| Workflow file | Trigger | Target |
+|---|---|---|
+| `firebase-hosting-merge.yml` | Merge to `main` | Production |
+| `firebase-hosting-pull-request.yml` | Pull request opened or updated | Preview channel |
+
+Push to `main` and the production site updates automatically. Open a pull request and GitHub Actions posts a preview URL as a PR comment — no manual steps required.
+
+## Manual deployment
+
+If you need to deploy outside of CI, use the Firebase CLI directly.
+
+<Warning>
+  Before deploying Cloud Functions, make sure all production environment variables are set in `cloud-functions/functions/.env`. Missing API keys (Acuity, Stripe, Squarespace) will cause functions to fail at runtime. Verify your configuration with `firebase functions:config:get` before deploying.
+</Warning>
+
+<Steps>
+  <Step title="Authenticate with Firebase">
+    Log in to the Firebase CLI if you haven't already:
+
+    ```bash
+    firebase login
+    ```
+  </Step>
+
+  <Step title="Build the React app">
+    Vite outputs the production bundle to `react-app/dist/`, which Firebase Hosting serves as the site root:
+
+    ```bash
+    cd react-app && npm run build
+    ```
+  </Step>
+
+  <Step title="Deploy to Firebase">
+    Run the appropriate deploy command from the project root:
+
+    <CodeGroup>
+
+    ```bash Deploy everything
+    firebase deploy
+    ```
+
+    ```bash Hosting only
+    firebase deploy --only hosting
+    ```
+
+    ```bash Functions only
+    firebase deploy --only functions
+    ```
+
+    ```bash Firestore rules and indexes
+    firebase deploy --only firestore
+    ```
+
+    </CodeGroup>
+  </Step>
+</Steps>
+
+## Project configuration files
+
+| File | Purpose |
+|---|---|
+| `firebase.json` | Configures hosting public directory, rewrites, functions source, and emulator ports |
+| `firestore.rules` | Security rules controlling read/write access to Firestore collections |
+| `firestore.indexes.json` | Composite index definitions required for dashboard queries |
+
+Deploy Firestore rules and indexes separately with `firebase deploy --only firestore` whenever you update access control or add new query patterns.

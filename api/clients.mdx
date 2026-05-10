@@ -1,0 +1,290 @@
+---
+title: "Client API Endpoints — BCGW Dashboard"
+description: "REST endpoints for reading client profiles from Firestore and triggering on-demand data sync from Acuity, Squarespace, and Booqable."
+---
+
+## Overview
+
+Client records in Firestore are populated by syncing data from Acuity, Squarespace, and Booqable. This group of endpoints allows manual sync triggers, real-time webhook ingestion from Acuity, and direct retrieval of stored client profiles.
+
+All endpoints except `POST /clients/hooks/acuity/client` require a valid [Firebase Auth ID token](/api/auth/overview).
+
+**Base URL:** `https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api`
+
+---
+
+## GET /clients/all
+
+Returns all client documents stored in Firestore.
+
+**Auth required:** Yes
+
+### Example
+
+```bash
+curl https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/clients/all \
+  -H "Authorization: Bearer <id_token>"
+```
+
+### Response
+
+Returns a JSON array of `Client` objects.
+
+<ResponseField name="id" type="string">
+  Firestore document ID for the client.
+</ResponseField>
+
+<ResponseField name="firstName" type="string">
+  Client's first name.
+</ResponseField>
+
+<ResponseField name="middleName" type="string">
+  Client's middle name (optional).
+</ResponseField>
+
+<ResponseField name="lastName" type="string">
+  Client's last name.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Client's email address.
+</ResponseField>
+
+<ResponseField name="dob" type="string">
+  Date of birth in ISO 8601 format (optional).
+</ResponseField>
+
+<ResponseField name="phone" type="string">
+  Phone number (optional).
+</ResponseField>
+
+<ResponseField name="insurance" type="string">
+  Insurance provider (optional).
+</ResponseField>
+
+<ResponseField name="janeId" type="string">
+  Jane patient number used to link Jane appointment records (optional).
+</ResponseField>
+
+<ResponseField name="squarespaceCustomerId" type="string">
+  Squarespace customer ID (optional).
+</ResponseField>
+
+<ResponseField name="stripeId" type="string">
+  Stripe customer ID, used for Booqable rental lookups (optional).
+</ResponseField>
+
+<ResponseField name="baby" type="Baby[]">
+  Array of baby records associated with this client.
+</ResponseField>
+
+<ResponseField name="associatedClients" type="Client[]">
+  Array of other client records linked to this client (e.g. co-parents).
+</ResponseField>
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `403` | Missing or invalid auth token |
+| `500` | Internal error fetching clients from Firestore |
+
+---
+
+## GET /clients/id/:client_id
+
+Returns a single client by their Firestore document ID.
+
+**Auth required:** Yes
+
+### Path parameters
+
+<ParamField path="client_id" type="string" required>
+  The Firestore document ID of the client to retrieve.
+</ParamField>
+
+### Example
+
+```bash
+curl https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/clients/id/abc123 \
+  -H "Authorization: Bearer <id_token>"
+```
+
+### Response
+
+Returns a single `Client` object (same fields as [`GET /clients/all`](#get-clientsall)).
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `403` | Missing or invalid auth token |
+| `404` | No client document found for the given ID |
+| `500` | Internal error fetching client from Firestore |
+
+---
+
+## POST /clients/sync/acuity
+
+Triggers a manual sync of client data from the Acuity Scheduling API into Firestore. Pulls appointments within the given date range and upserts matching client records.
+
+**Auth required:** Yes
+
+### Body
+
+<ParamField body="startDate" type="string">
+  ISO 8601 start of the sync window. Defaults to one month ago.
+</ParamField>
+
+<ParamField body="endDate" type="string">
+  ISO 8601 end of the sync window. Defaults to now.
+</ParamField>
+
+### Example
+
+```bash
+curl -X POST \
+  https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/clients/sync/acuity \
+  -H "Authorization: Bearer <id_token>" \
+  -H "Content-Type: application/json" \
+  -d '{ "startDate": "2024-01-01T00:00:00.000Z", "endDate": "2024-02-01T00:00:00.000Z" }'
+```
+
+### Response
+
+<ResponseField name="status" type="string">
+  `"OK"` on success.
+</ResponseField>
+
+<ResponseField name="stats" type="object">
+  Sync statistics including counts of new and updated clients.
+</ResponseField>
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | Sync failed (returned with error details in the body) |
+| `403` | Missing or invalid auth token |
+
+---
+
+## POST /clients/sync/squarespace
+
+Triggers a manual sync of client data from the Squarespace Commerce API into Firestore. Pulls orders within the given date range and upserts matching client records.
+
+**Auth required:** Yes
+
+### Body
+
+<ParamField body="startDate" type="string">
+  ISO 8601 start of the sync window. Defaults to one month ago.
+</ParamField>
+
+<ParamField body="endDate" type="string">
+  ISO 8601 end of the sync window. Defaults to now.
+</ParamField>
+
+### Example
+
+```bash
+curl -X POST \
+  https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/clients/sync/squarespace \
+  -H "Authorization: Bearer <id_token>" \
+  -H "Content-Type: application/json" \
+  -d '{ "startDate": "2024-01-01T00:00:00.000Z", "endDate": "2024-02-01T00:00:00.000Z" }'
+```
+
+### Response
+
+<ResponseField name="status" type="string">
+  `"OK"` on success.
+</ResponseField>
+
+<ResponseField name="stats" type="object">
+  Sync statistics including counts of new and updated clients.
+</ResponseField>
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | Sync failed (returned with error details in the body) |
+| `403` | Missing or invalid auth token |
+
+---
+
+## POST /clients/sync/booqable
+
+Triggers a manual sync of client data from Booqable (via the Stripe integration) into Firestore. Pulls rental records within the given date range and upserts matching client records.
+
+**Auth required:** Yes
+
+Booqable client data is also synced automatically by the `booqableSync` scheduled function, which runs every 6 hours over a rolling 1-week window.
+
+### Body
+
+<ParamField body="startDate" type="string">
+  ISO 8601 start of the sync window. Defaults to one month ago.
+</ParamField>
+
+<ParamField body="endDate" type="string">
+  ISO 8601 end of the sync window. Defaults to now.
+</ParamField>
+
+### Example
+
+```bash
+curl -X POST \
+  https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/clients/sync/booqable \
+  -H "Authorization: Bearer <id_token>" \
+  -H "Content-Type: application/json" \
+  -d '{ "startDate": "2024-01-01T00:00:00.000Z", "endDate": "2024-02-01T00:00:00.000Z" }'
+```
+
+### Response
+
+<ResponseField name="status" type="string">
+  `"OK"` on success.
+</ResponseField>
+
+<ResponseField name="stats" type="object">
+  Sync statistics including counts of new and updated clients.
+</ResponseField>
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | Sync failed (returned with error details in the body) |
+| `403` | Missing or invalid auth token |
+
+---
+
+## POST /clients/hooks/acuity/client
+
+Acuity webhook endpoint for real-time client sync. Acuity calls this URL whenever an appointment changes. The request is authenticated via Acuity's HMAC webhook signature — **do not call this endpoint directly.**
+
+**Auth required:** No (verified via Acuity webhook signature)
+
+### Body (sent by Acuity)
+
+<ParamField body="id" type="string" required>
+  Acuity appointment ID for the changed appointment.
+</ParamField>
+
+<ParamField body="action" type="string" required>
+  The webhook action type. The endpoint is designed for `"appointment.changed"`.
+</ParamField>
+
+### Behavior
+
+1. Fetches the full appointment from the Acuity API using the provided `id`.
+2. Upserts the associated client record in Firestore.
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | Missing appointment ID, or the sync operation failed |
+| `403` | Webhook signature verification failed |

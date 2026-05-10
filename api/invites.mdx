@@ -1,0 +1,126 @@
+---
+title: "Invite API Endpoints — BCGW Dashboard"
+description: "REST endpoints for creating and retrieving user invitations. Admins and directors send invites by email; invitees register via the returned invite link."
+---
+
+User accounts on the BCGW Dashboard are created only through invitations. These endpoints let authorized users generate invite tokens and retrieve invite details. The registration step itself is handled by [`POST /auth/register/invite/:inviteId`](/api/auth/register#post-authregisterinviteinviteid).
+
+All write endpoints require the `ADMIN` or `DIRECTOR` role. The invite retrieval endpoint is public (used by the registration page to pre-fill the invitee's email).
+
+**Base URL:** `https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api`
+
+---
+
+## POST /invites/send
+
+Creates a new invite record in Firestore and sends an email to the invitee containing a unique registration link. The link points to `/register/:inviteId` in the dashboard frontend.
+
+**Auth required:** Yes — `ADMIN` or `DIRECTOR` role required
+
+Role restrictions apply to the `role` field in the request body: a user cannot invite someone to a role higher than their own. An `ADMIN` can only invite `VOLUNTEER`s; a `DIRECTOR` can invite `ADMIN`s or `VOLUNTEER`s.
+
+### Body
+
+<ParamField body="firstName" type="string" required>
+  First name of the person being invited.
+</ParamField>
+
+<ParamField body="lastName" type="string" required>
+  Last name of the person being invited.
+</ParamField>
+
+<ParamField body="email" type="string" required>
+  Email address the invite will be sent to. Must not already be registered as a dashboard user.
+</ParamField>
+
+<ParamField body="role" type="string">
+  Role to assign when the invitee registers. One of `"VOLUNTEER"` or `"ADMIN"`. Defaults to `"VOLUNTEER"` if omitted. Cannot exceed the inviting user's own role level.
+</ParamField>
+
+### Example
+
+```bash
+curl -X POST \
+  https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/invites/send \
+  -H "Authorization: Bearer <id_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firstName": "Jane",
+    "lastName": "Doe",
+    "email": "jane.doe@example.org",
+    "role": "VOLUNTEER"
+  }'
+```
+
+### Response
+
+Returns `200 OK` with the string `"Invite successfully created"` on success.
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | Missing required fields, or a user with that email already exists, or the invite email could not be sent |
+| `403` | Missing or invalid auth token, insufficient role, or trying to invite someone to a higher role than your own |
+
+---
+
+## GET /invites/id/:inviteId
+
+Retrieves an invite record by its UUID. This endpoint is public (no auth required) and is used by the registration page to validate the invite and pre-fill the invitee's email address.
+
+**Auth required:** No
+
+### Path parameters
+
+<ParamField path="inviteId" type="string" required>
+  The UUID of the invite document in Firestore. Included in the registration link sent by email.
+</ParamField>
+
+### Example
+
+```bash
+curl https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/invites/id/01930b4e-1234-7abc-8def-000000000000
+```
+
+### Response
+
+Returns the invite document with an additional computed `valid` field.
+
+<ResponseField name="id" type="string">
+  The invite UUID.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  The email address this invite was sent to.
+</ResponseField>
+
+<ResponseField name="firstName" type="string">
+  First name of the invited person.
+</ResponseField>
+
+<ResponseField name="lastName" type="string">
+  Last name of the invited person.
+</ResponseField>
+
+<ResponseField name="role" type="string">
+  Role to assign on registration: `"VOLUNTEER"`, `"ADMIN"`, or `"DIRECTOR"`.
+</ResponseField>
+
+<ResponseField name="used" type="boolean">
+  Whether this invite has already been used to create an account.
+</ResponseField>
+
+<ResponseField name="createdAt" type="Timestamp">
+  Firestore Timestamp indicating when the invite was created.
+</ResponseField>
+
+<ResponseField name="valid" type="boolean">
+  Computed field — `true` if the invite is unused and has not exceeded the configured expiration window (`INVITE_EXPIRE_DAYS`, default 7 days).
+</ResponseField>
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `404` | No invite found for the given `inviteId` |

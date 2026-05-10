@@ -1,0 +1,126 @@
+---
+title: "Acuity API Endpoints — BCGW Dashboard"
+description: "Fetch Acuity appointment data by date range and class category, or retrieve all appointments for a specific client by email address."
+---
+
+## Overview
+
+These endpoints proxy appointment data from the Acuity Scheduling API. Data is fetched live from Acuity on each request and is not cached in Firestore. For real-time client sync from Acuity, see the [webhook endpoint](/api/clients#post-clientshooksacuityclient).
+
+All endpoints require a valid [Firebase Auth ID token](/api/auth/overview).
+
+**Base URL:** `https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api`
+
+---
+
+## GET /acuity/appointments
+
+Returns Acuity appointments within a date range, optionally filtered by class category.
+
+**Auth required:** Yes
+
+### Query parameters
+
+<ParamField query="startDate" type="string" required>
+  ISO 8601 start of the query window (inclusive). Example: `2024-01-01T00:00:00Z`.
+</ParamField>
+
+<ParamField query="endDate" type="string" required>
+  ISO 8601 end of the query window (inclusive). Example: `2024-02-01T00:00:00Z`.
+</ParamField>
+
+<ParamField query="classCategory" type="string">
+  Filter results to a specific class category (case-insensitive). When omitted or set to `"all classes"`, all categories are returned.
+</ParamField>
+
+### Example
+
+```bash
+# All appointments in January 2024
+curl "https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/acuity/appointments?startDate=2024-01-01T00:00:00Z&endDate=2024-02-01T00:00:00Z" \
+  -H "Authorization: Bearer <id_token>"
+
+# Filtered by class category
+curl "https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/acuity/appointments?startDate=2024-01-01T00:00:00Z&endDate=2024-02-01T00:00:00Z&classCategory=breastfeeding+basics" \
+  -H "Authorization: Bearer <id_token>"
+```
+
+### Response
+
+Returns a JSON array of `AcuityAppointment` objects.
+
+<ResponseField name="id" type="number">
+  Unique Acuity appointment ID.
+</ResponseField>
+
+<ResponseField name="firstName" type="string">
+  First name of the attendee.
+</ResponseField>
+
+<ResponseField name="lastName" type="string">
+  Last name of the attendee.
+</ResponseField>
+
+<ResponseField name="email" type="string">
+  Email address of the attendee.
+</ResponseField>
+
+<ResponseField name="instructor" type="string | null">
+  Name of the calendar/instructor for the appointment. Maps to the Acuity `calendar` field.
+</ResponseField>
+
+<ResponseField name="class" type="string | null">
+  Appointment type name. Maps to the Acuity `type` field.
+</ResponseField>
+
+<ResponseField name="classCategory" type="string | null">
+  Category of the appointment type. Maps to the Acuity `category` field.
+</ResponseField>
+
+<ResponseField name="datetime" type="string">
+  Appointment date and time in ISO 8601 format.
+</ResponseField>
+
+<ResponseField name="babyDueDatesISO" type="string[]">
+  Array of baby due dates (ISO 8601) collected from intake form responses.
+</ResponseField>
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | `startDate` or `endDate` is missing |
+| `403` | Missing or invalid auth token |
+| `500` | Failed to fetch appointments from the Acuity API |
+
+---
+
+## GET /acuity/appointments/client
+
+Returns all Acuity appointments for a specific client identified by email address. Fetches live from the Acuity API.
+
+**Auth required:** Yes
+
+### Query parameters
+
+<ParamField query="email" type="string" required>
+  The email address of the client whose appointments should be returned.
+</ParamField>
+
+### Example
+
+```bash
+curl "https://us-east4-breastfeeding-center-gw.cloudfunctions.net/api/acuity/appointments/client?email=jane.doe%40example.com" \
+  -H "Authorization: Bearer <id_token>"
+```
+
+### Response
+
+Returns a JSON array of `AcuityAppointment` objects for the specified client (same fields as [`GET /acuity/appointments`](#get-acuityappointments)).
+
+### Error codes
+
+| Status | Reason |
+|---|---|
+| `400` | `email` query parameter is missing |
+| `403` | Missing or invalid auth token |

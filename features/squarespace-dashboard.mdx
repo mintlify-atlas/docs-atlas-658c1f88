@@ -1,0 +1,37 @@
+---
+title: "Squarespace Dashboard: Online Order Analytics"
+description: "Track Squarespace commerce data including order volumes, product sales, and customer purchase activity within any date range you define."
+---
+
+## Overview
+
+The Squarespace Dashboard displays order data pulled live from the Squarespace Commerce API. It gives staff a searchable, paginated view of all purchases — both online and in-person — made through the BCGW Squarespace store within a selected date range.
+
+## Date Range Filter
+
+A date range picker in the top-right corner filters orders by their fulfillment date. Preset ranges and year navigation are supported.
+
+---
+
+## Orders Table
+
+All orders in the selected range appear in a paginated data table (10 rows per page). Each row represents a single line item, so a single order containing multiple products will appear as multiple rows.
+
+The table includes the following columns:
+
+| Column | Description |
+|---|---|
+| **Name** | Customer's full name. In-person clients without an online profile display as "In-Person Client". |
+| **Email** | Customer email address, or "N/A" for anonymous in-person sales. |
+| **Item** | Product name and quantity purchased (e.g., `Nursing Pillow x2`). |
+| **Cost** | Total cost for that line item (unit price × quantity). |
+| **Date** | Fulfillment date of the order. |
+| **Channel** | `Online` for web orders, `In-person` for point-of-sale transactions. |
+
+Columns are sortable. Use the search or filter controls at the top of the table to narrow results further.
+
+---
+
+## Data Source
+
+Data is fetched live from the Squarespace Commerce API each time the page loads or the date range changes. No manual upload is required. Customer profiles are enriched with BCGW client records where an email match exists, enabling navigation to the corresponding [Client Journey](/features/client-journey) page.
